@@ -1,0 +1,85 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.hc.mapper.StudentMapper">
+    <!--添加学生-->
+    <insert id="insert">
+        insert into student(name,no,gender,phone,id_card,is_college,address,degree,graduation_date,clazz_id,
+                            violation_count,violation_score,create_time,update_time)
+        value (#{name},#{no},#{gender},#{phone},#{idCard},#{isCollege},#{address},#{degree},#{graduationDate},#{clazzId},
+               #{violationCount},#{violationScore},#{createTime},#{updateTime})
+    </insert>
+
+    <!--更新学生信息-->
+    <update id="updateById">
+        update student 
+        <set>
+            <if test="name != null and name != ''">name = #{name},</if>
+            <if test="no != null"> no = #{no},</if>
+            <if test="gender != null"> gender = #{gender},</if>
+            <if test="phone != null and phone != ''"> phone = #{phone},</if>
+            <if test="idCard != null"> id_card = #{idCard},</if>
+            <if test="isCollege != null"> is_college = #{isCollege},</if>
+            <if test="address != null"> address = #{address},</if>
+            <if test="degree != null"> degree = #{degree},</if>
+            <if test="graduationDate != null"> graduation_date = #{graduationDate},</if>
+            <if test="clazzId != null">clazz_id = #{clazzId},</if>
+            update_time = #{updateTime}
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--根据id更新学生处分记录-->
+    <update id="updateViolationById">
+        update student
+        set violation_count = #{violationCount},violation_score = #{violationScore},update_time = #{updateTime}
+        where id = #{id}
+    </update>
+
+    <!--根据id批量删除学生信息-->
+    <delete id="deleteByIds">
+        delete from student where id
+        <foreach collection="ids" item="id" open="in (" close=")" separator=",">
+            #{id}
+        </foreach>
+    </delete>
+
+    <!--条件分页查询-->
+    <select id="list" resultType="com.hc.pojo.Student">
+        select s.* ,c.name clazzName from student s left join clazz c on s.clazz_id = c.id
+        <where>
+            <if test="name != null and name != '' ">
+                s.name like concat('%',#{name},'%')
+            </if>
+            <if test="degree != null">
+                and s.degree = #{degree}
+            </if>
+            <if test="clazzId != null">
+                and s.clazz_id = #{clazzId}
+            </if>
+        </where>
+        order by s.update_time desc
+    </select>
+
+    <!--根据学生id查询学生信息-->
+    <select id="selectById" resultType="com.hc.pojo.Student">
+        select s.*,c.name clazzName from student s left join clazz c on c.id = s.clazz_id where s.id = #{id};
+    </select>
+
+    <!--统计学历数据-->
+    <select id="countDegreeList">
+        select (case
+                    when degree = 1 then '初中'
+                    when degree = 2 then '高中'
+                    when degree = 3 then '大专'
+                    when degree = 4 then '本科'
+                    when degree = 5 then '硕士'
+                    when degree = 6 then '博士'
+                    else '未知学历'
+            end) name,count(s.id) value
+        from student s
+        group by degree
+        order by value desc;
+    </select>
+</mapper>
